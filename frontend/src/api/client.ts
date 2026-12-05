@@ -1,6 +1,6 @@
 import type { AnalyzeResponse, HealthResponse } from '../types/forensics';
 
-const API_BASE = '/api';
+const API_BASE = 'https://docutrace.onrender.com';
 
 export class ApiError extends Error {
   status: number;
