@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuTrace Report — {{ context.original_name }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a2e;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        header {
+            background: #1a1a2e;
+            color: white;
+            padding: 2rem;
+        }
+        header h1 { margin: 0; font-size: 1.75rem; }
+        header .subtitle { opacity: 0.8; margin-top: 0.5rem; }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            background: #fafbfc;
+            border-bottom: 1px solid #e8ebef;
+        }
+        .meta-item { }
+        .meta-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
+        .meta-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875rem; word-break: break-all; }
+        .section { padding: 1.5rem; border-bottom: 1px solid #e8ebef; }
+        .section:last-of-type { border-bottom: none; }
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        .badge-low { background: #dcfce7; color: #166534; }
+        .badge-medium { background: #fef3c7; color: #92400e; }
+        .badge-high { background: #fee2e2; color: #991b1b; }
+        .badge-completed { background: #dcfce7; color: #166534; }
+        .badge-partial { background: #fef3c7; color: #92400e; }
+        .badge-skipped { background: #e5e7eb; color: #374151; }
+        .badge-failed { background: #fee2e2; color: #991b1b; }
+        .status-banner {
+            padding: 1rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            color: white;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .dual-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .dual-badge {
+            padding: 1rem;
+            border-radius: 6px;
+            color: white;
+            text-align: center;
+        }
+        .dual-badge .label { font-size: 0.75rem; opacity: 0.9; }
+        .dual-badge .value { font-size: 1.1rem; font-weight: 700; margin-top: 0.25rem; }
+        .finding-card { border: 1px solid #e8ebef; border-radius: 6px; padding: 1rem; margin-bottom: 0.75rem; }
+        .finding-header { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.5rem; }
+        .finding-title { flex: 1; }
+        .finding-title h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+        .finding-title .meta { font-size: 0.75rem; color: #6b7280; }
+        .finding-detail { margin: 0.5rem 0; }
+        .finding-limitations { font-size: 0.85rem; color: #6b7280; border-left: 3px solid #fbbf24; padding-left: 0.75rem; margin-top: 0.5rem; }
+        .evidence-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.75rem; }
+        .evidence-table th, .evidence-table td { padding: 0.5rem; border: 1px solid #e8ebef; text-align: left; vertical-align: top; }
+        .evidence-table th { background: #f9fafb; font-weight: 600; }
+        .evidence-table tr:nth-child(even) { background: #fafbfc; }
+        .warning-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 0.75rem 1rem; margin: 0.5rem 0; border-radius: 0 6px 6px 0; }
+        .error-box { background: #fee2e2; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; margin: 0.5rem 0; border-radius: 0 6px 6px 0; }
+        .info-box { background: #dbeafe; border-left: 4px solid #3b82f6; padding: 0.75rem 1rem; margin: 0.5rem 0; border-radius: 0 6px 6px 0; }
+        .confidence-notes { list-style: none; padding: 0; margin: 0; }
+        .confidence-notes li { padding: 0.5rem 0; border-bottom: 1px solid #e8ebef; }
+        .confidence-notes li:last-child { border-bottom: none; }
+        .cannot-prove { list-style: none; padding: 0; margin: 0; }
+        .cannot-prove li { padding: 0.5rem 0; border-bottom: 1px solid #e8ebef; color: #991b1b; }
+        .cannot-prove li:last-child { border-bottom: none; }
+        .recommended-steps { list-style: none; padding: 0; margin: 0; }
+        .recommended-steps li { padding: 0.5rem 0 0.5rem 1.5rem; position: relative; }
+        .recommended-steps li::before { content: "→"; position: absolute; left: 0; color: #2e86ab; font-weight: bold; }
+        .download-note { font-size: 0.85rem; color: #6b7280; text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e8ebef; }
+        .module-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .module-status { }
+        .no-findings { color: #6b7280; font-style: italic; }
+        .timestamp-badge { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; background: #f3f4f6; padding: 0.1rem 0.4rem; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 DocuTrace Report</h1>
+            <div class="subtitle">{{ context.original_name }}</div>
+        </header>
+
+        <div class="meta-grid">
+            <div class="meta-item">
+                <div class="meta-label">Detected format</div>
+                <div class="meta-value">{{ context.detected_format.upper() }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">SHA-256</div>
+                <div class="meta-value">{{ context.sha256 }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">File size</div>
+                <div class="meta-value">{{ (context.size / 1024) | round(1) }} KB</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Scan date/time</div>
+                <div class="meta-value">{{ scan_time }}</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📊 Overall Assessment</div>
+
+            <div class="status-banner" style="background: {{ status_colour }};">
+                {{ assessment.overall_status }}
+            </div>
+
+            <div class="dual-badges">
+                <div class="dual-badge" style="background: {{ malware_colour }};">
+                    <div class="label">Malware risk</div>
+                    <div class="value">{{ malware_label }}</div>
+                </div>
+                <div class="dual-badge" style="background: {{ integrity_colour }};">
+                    <div class="label">Integrity concern</div>
+                    <div class="value">{{ integrity_label }}</div>
+                </div>
+            </div>
+
+            <p><strong>Confidence:</strong> <span class="badge badge-{{ assessment.confidence }}">{{ assessment.confidence.upper() }}</span></p>
+        </div>
+
+        <div class="section">
+            <div class="section-title">🛡️ Antivirus & External Reputation</div>
+
+            {% for result in results if result.module in ['clamav_scan', 'virustotal'] %}
+            <div class="finding-card">
+                <div class="module-header">
+                    <strong>{{ result.module.replace('_', ' ').title() }}</strong>
+                    <span class="badge badge-{{ result.status }}">{{ result.status.upper() }}</span>
+                </div>
+
+                {% if result.warnings %}
+                    {% for w in result.warnings %}
+                    <div class="warning-box">{{ w }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if result.errors %}
+                    {% for e in result.errors %}
+                    <div class="error-box">{{ e }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if result.evidence %}
+                    <table class="evidence-table">
+                        <thead>
+                            <tr><th>Label</th><th>Value</th><th>Source</th><th>Verification</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for item in result.evidence %}
+                            <tr>
+                                <td>{{ item.label }}</td>
+                                <td><span class="timestamp-badge">{{ item.value }}</span></td>
+                                <td>{{ item.source }}</td>
+                                <td>{{ item.verification }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <div class="section-title">🔎 Findings by Category</div>
+
+            {% set categories = [
+                ('malware', '🦠 Malware'),
+                ('integrity', '🔒 Integrity'),
+                ('content', '📄 Content'),
+                ('metadata', '🏷️ Metadata'),
+                ('info', 'ℹ️ Info'),
+            ] %}
+
+            {% for cat_key, cat_label in categories %}
+                {% set cat_findings = [] %}
+                {% for result in results %}
+                    {% for finding in result.findings %}
+                        {% if finding.category == cat_key %}
+                            {% set _ = cat_findings.append((finding, result)) %}
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+
+                {% if cat_findings %}
+                <h4 style="margin: 1.5rem 0 0.75rem;">{{ cat_label }}</h4>
+                {% for finding, parent in cat_findings %}
+                <div class="finding-card">
+                    <div class="finding-header">
+                        <span class="badge badge-{{ finding.severity }}">{{ finding.severity.upper() }}</span>
+                        <div class="finding-title">
+                            <h4>{{ finding.title }}</h4>
+                            <div class="meta">Module: {{ parent.module }} • ID: {{ finding.id }}</div>
+                        </div>
+                    </div>
+                    <div class="finding-detail">{{ finding.detail }}</div>
+                    {% if finding.limitations %}
+                    <div class="finding-limitations"><strong>Limitations:</strong> {{ finding.limitations }}</div>
+                    {% endif %}
+                    {% if finding.evidence_ids %}
+                    <details style="margin-top: 0.75rem;">
+                        <summary style="cursor: pointer; color: #2e86ab; font-size: 0.85rem;">🔗 Linked evidence ({{ finding.evidence_ids | length }})</summary>
+                        <table class="evidence-table" style="margin-top: 0.5rem;">
+                            <thead>
+                                <tr><th>Label</th><th>Value</th><th>Source</th><th>Editable</th><th>Verification</th><th>Can prove</th><th>Cannot prove</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for item in parent.evidence %}
+                                    {% if item.id in finding.evidence_ids %}
+                                    <tr>
+                                        <td>{{ item.label }}</td>
+                                        <td><span class="timestamp-badge">{{ item.value }}</span></td>
+                                        <td>{{ item.source }}</td>
+                                        <td>{{ 'Yes' if item.editable else 'No' }}</td>
+                                        <td>{{ item.verification }}</td>
+                                        <td>{{ item.can_prove }}</td>
+                                        <td>{{ item.cannot_prove }}</td>
+                                    </tr>
+                                    {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </details>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            {% endfor %}
+
+            {% set ns = namespace(count=0) %}
+            {% for result in results %}
+                {% for finding in result.findings %}
+                    {% set ns.count = ns.count + 1 %}
+                {% endfor %}
+            {% endfor %}
+            {% if ns.count == 0 %}
+            <p class="no-findings">No findings recorded.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <div class="section-title">🕒 Timestamp Evidence</div>
+            <p style="color: #6b7280; margin-bottom: 1rem;">
+                These values come from the file's metadata. They are <strong>recorded values</strong>,
+                not verified events — users can edit most of them.
+            </p>
+
+            {% set timestamp_evidence = [] %}
+            {% for result in results %}
+                {% for item in result.evidence %}
+                    {% set label_lower = item.label.lower() %}
+                    {% if 'date' in label_lower or 'time' in label_lower or 'created' in label_lower or 'modified' in label_lower %}
+                        {% if 'modified by' not in label_lower and 'created by' not in label_lower %}
+                            {% set _ = timestamp_evidence.append(item) %}
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+
+            {% if timestamp_evidence %}
+            <table class="evidence-table">
+                <thead>
+                    <tr><th>Label</th><th>Value</th><th>Source</th><th>Editable</th><th>Verification</th><th>Can prove</th><th>Cannot prove</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in timestamp_evidence %}
+                    <tr>
+                        <td>{{ item.label }}</td>
+                        <td><span class="timestamp-badge">{{ item.value }}</span></td>
+                        <td>{{ item.source }}</td>
+                        <td>{{ 'Yes' if item.editable else 'No' }}</td>
+                        <td>{{ item.verification }}</td>
+                        <td>{{ item.can_prove }}</td>
+                        <td>{{ item.cannot_prove }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-findings">No timestamp evidence found.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <div class="section-title">⚠️ Warnings & Errors</div>
+
+            {% set has_warnings = false %}
+            {% set has_errors = false %}
+            {% for result in results %}
+                {% if result.warnings %}{% set has_warnings = true %}{% endif %}
+                {% if result.errors %}{% set has_errors = true %}{% endif %}
+            {% endfor %}
+
+            {% if has_warnings or has_errors %}
+                {% for result in results %}
+                    {% if result.warnings %}
+                    <h4 style="margin-top: 1rem;">{{ result.module.replace('_', ' ').title() }} — Warnings</h4>
+                    {% for w in result.warnings %}
+                    <div class="warning-box">{{ w }}</div>
+                    {% endfor %}
+                    {% endif %}
+
+                    {% if result.errors %}
+                    <h4 style="margin-top: 1rem;">{{ result.module.replace('_', ' ').title() }} — Errors</h4>
+                    {% for e in result.errors %}
+                    <div class="error-box">{{ e }}</div>
+                    {% endfor %}
+                    {% endif %}
+                {% endfor %}
+            {% else %}
+            <p class="no-findings">No warnings or errors recorded.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <div class="section-title">🎯 Confidence & Limitations</div>
+
+            <p><strong>Overall confidence:</strong> <span class="badge badge-{{ assessment.confidence }}">{{ assessment.confidence.upper() }}</span></p>
+
+            {% if assessment.confidence_notes %}
+            <h4 style="margin: 1rem 0 0.5rem;">Why confidence is not higher:</h4>
+            <ul class="confidence-notes">
+                {% for note in assessment.confidence_notes %}
+                <li>{{ note }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <hr style="margin: 1.5rem 0; border-color: #e8ebef;">
+
+            <h4>🚫 What this tool cannot prove</h4>
+
+            {% set cannot_prove_items = [] %}
+            {% for result in results %}
+                {% for item in result.evidence %}
+                    {% if item.cannot_prove %}
+                        {% set _ = cannot_prove_items.append(item.label + ': ' + item.cannot_prove) %}
+                    {% endif %}
+                {% endfor %}
+                {% for finding in result.findings %}
+                    {% if finding.limitations %}
+                        {% set _ = cannot_prove_items.append(finding.title + ': ' + finding.limitations) %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+
+            {% if cannot_prove_items %}
+            <ul class="cannot-prove">
+                {% for item in cannot_prove_items %}
+                <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="no-findings">No specific limitations recorded.</p>
+            {% endif %}
+        </div>
+
+        {% if assessment.recommended_steps %}
+        <div class="section">
+            <div class="section-title">✅ Recommended Next Steps</div>
+            <ul class="recommended-steps">
+                {% for step in assessment.recommended_steps %}
+                <li>{{ step }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="download-note">
+            Generated by DocuTrace — explainable security & forensic report for uploaded documents.<br>
+            <strong>Remember:</strong> Metadata dates are editable. Missing metadata is not proof of tampering.
+            A suspicious object (script, link, embedded file) is not automatically malicious.
+            This tool never claims a file is "100% safe" or "definitely forged".
+        </div>
+    </div>
+</body>
+</html>

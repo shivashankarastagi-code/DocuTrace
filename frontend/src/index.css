@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #F0EFEA;
+  --bg-secondary: #E2E1DC;
+  --border-divider: #D0D0CC;
+  --text-primary: #303030;
+  --accent-dark: #171717;
+  --malware-main: #B9414B;
+}
+
+@layer base {
+  html {
+    background-color: #F0EFEA;
+    color: #303030;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background-color: #F0EFEA;
+    color: #303030;
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Subtle architectural grid background */
+.doctrace-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(48, 48, 48, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(48, 48, 48, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* =========================================================================
+   DocuTrace Motion System: GPU-composited floating, breathing & ambient cues
+   ========================================================================= */
+
+@keyframes dt-grid-breathe {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  38%, 52% {
+    opacity: 0.84;
+  }
+  90% {
+    opacity: 0.42;
+  }
+}
+
+/* Organic 3-layer ambient grey breathing (inhale -> hold -> exhale -> rest) */
+@keyframes dt-ambient-inhale-a {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 0.38;
+  }
+  38%, 52% {
+    transform: translate3d(26px, 16px, 0) scale(1.06);
+    opacity: 0.82;
+  }
+}
+
+@keyframes dt-ambient-inhale-b {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.97);
+    opacity: 0.34;
+  }
+  40%, 54% {
+    transform: translate3d(-24px, -14px, 0) scale(1.055);
+    opacity: 0.78;
+  }
+}
+
+@keyframes dt-ambient-inhale-c {
+  0%, 90%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0.3;
+  }
+  36%, 50% {
+    transform: translate3d(12px, -18px, 0) scale(1.07);
+    opacity: 0.74;
+  }
+}
+
+@keyframes dt-particle-drift {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: var(--dt-p-min, 0.08);
+  }
+  40%, 52% {
+    transform: translate3d(var(--dt-dx, 10px), var(--dt-dy, -14px), 0) scale(1.015);
+    opacity: var(--dt-p-max, 0.22);
+  }
+}
+
+@keyframes dt-geo-float {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--dt-r0, 0deg)) scale(1);
+    opacity: var(--dt-g-min, 0.07);
+  }
+  40%, 54% {
+    transform: translate3d(var(--dt-dx, 8px), var(--dt-dy, -12px), 0) rotate(var(--dt-r1, 8deg)) scale(1.015);
+    opacity: var(--dt-g-max, 0.14);
+  }
+}
+
+@keyframes dt-ui-float {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  40%, 52% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes dt-ui-breathe {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  38%, 52% {
+    transform: translate3d(0, -1px, 0) scale(1.008);
+  }
+}
+
+/* GPU-composited shadow halo breathing (animates opacity + transform only) */
+@keyframes dt-shadow-halo {
+  0%, 92%, 100% {
+    opacity: var(--dt-s-min, 0.32);
+    transform: translate3d(0, 2px, 0) scale(0.985);
+  }
+  38%, 52% {
+    opacity: var(--dt-s-max, 0.85);
+    transform: translate3d(0, 6px, 0) scale(1.022);
+  }
+}
+
+.dt-grid-breathe {
+  animation: dt-grid-breathe 7.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.dt-ambient-a {
+  animation: dt-ambient-inhale-a 7.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.dt-ambient-b {
+  animation: dt-ambient-inhale-b 8.4s ease-in-out -2.4s infinite;
+  will-change: transform, opacity;
+}
+
+.dt-ambient-c {
+  animation: dt-ambient-inhale-c 9s ease-in-out -5.1s infinite;
+  will-change: transform, opacity;
+}
+
+.dt-particle {
+  animation: dt-particle-drift var(--dt-dur, 6.8s) ease-in-out var(--dt-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.dt-geo {
+  animation: dt-geo-float var(--dt-dur, 18s) ease-in-out var(--dt-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.dt-ui-float {
+  animation: dt-ui-float var(--dt-dur, 7.2s) ease-in-out var(--dt-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.dt-ui-breathe {
+  animation: dt-ui-breathe var(--dt-dur, 6.8s) ease-in-out var(--dt-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.dt-shadow-breathe,
+.dt-shadow-breathe-subtle {
+  position: relative;
+  isolation: isolate;
+}
+
+.dt-shadow-breathe::after,
+.dt-shadow-breathe-subtle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.dt-shadow-breathe::after {
+  --dt-s-min: 0.34;
+  --dt-s-max: 0.88;
+  box-shadow:
+    0 18px 36px -10px rgba(23, 23, 23, 0.2),
+    0 8px 20px -6px rgba(48, 48, 48, 0.14),
+    0 0 0 1px rgba(208, 208, 204, 0.35);
+  animation: dt-shadow-halo var(--dt-dur, 7.2s) ease-in-out var(--dt-delay, 0s) infinite;
+}
+
+.dt-shadow-breathe-subtle::after {
+  --dt-s-min: 0.22;
+  --dt-s-max: 0.56;
+  box-shadow:
+    0 14px 28px -10px rgba(23, 23, 23, 0.14),
+    0 4px 12px -4px rgba(48, 48, 48, 0.09);
+  animation: dt-shadow-halo var(--dt-dur, 8.2s) ease-in-out var(--dt-delay, 0s) infinite;
+}
+
+/* User interaction always takes priority over ambient floating/breathing */
+.dt-ui-float:hover,
+.dt-ui-float:focus-within,
+.dt-ui-float:active,
+.dt-ui-breathe:hover,
+.dt-ui-breathe:focus-within,
+.dt-ui-breathe:active,
+.dt-shadow-breathe:hover::after,
+.dt-shadow-breathe:focus-within::after,
+.dt-shadow-breathe-subtle:hover::after,
+.dt-shadow-breathe-subtle:focus-within::after {
+  animation-play-state: paused;
+}
+
+/* Interactive button & card polish without altering layout or dimensions */
+.dt-btn-interactive {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.dt-btn-interactive:not(:disabled):hover {
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 4px 12px rgba(23, 23, 23, 0.14);
+}
+
+.dt-btn-interactive:not(:disabled):active {
+  transform: translate3d(0, 0.5px, 0) scale(0.985);
+  box-shadow: 0 1px 4px rgba(23, 23, 23, 0.12);
+}
+
+.dt-card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.dt-card-hover:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 8px 20px rgba(23, 23, 23, 0.08);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F0EFEA;
+}
+::-webkit-scrollbar-thumb {
+  background: #D0D0CC;
+  border-radius: 9999px;
+  border: 1px solid #E2E1DC;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #303030;
+}
+
+@media (max-width: 640px) {
+  .dt-mobile-reduce {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-grid-breathe,
+  .dt-ambient-a,
+  .dt-ambient-b,
+  .dt-ambient-c,
+  .dt-particle,
+  .dt-geo,
+  .dt-ui-float,
+  .dt-ui-breathe,
+  .dt-shadow-breathe::after,
+  .dt-shadow-breathe-subtle::after {
+    animation: none !important;
+  }
+
+  .dt-btn-interactive,
+  .dt-card-hover,
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

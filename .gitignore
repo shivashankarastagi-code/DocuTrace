@@ -1,0 +1,63 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment files with secrets
+.env
+.env.local
+.env.*.local
+
+# IDE / editor folders
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Test outputs
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Data / uploads / temp
+data/
+*.log
+tmp/
+temp/
+*.tmp
+
+# Report test output
+report/test_report.html
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+frontend/node_modules/
+frontend/dist/
+
+# Type checking
+.mypy_cache/
+*.pyc
+
+# TypeScript build cache
+*.tsbuildinfo

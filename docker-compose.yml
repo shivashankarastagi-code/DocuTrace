@@ -1,0 +1,60 @@
+services:
+  # DocuTrace Streamlit application
+  doctrace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doctrace-app
+    ports:
+      - "8501:8501"          # Streamlit UI — published to host
+    environment:
+      # Core settings (can be overridden by .env file)
+      - MAX_UPLOAD_MB=20
+      - CLAMD_HOST=clamav    # Internal Docker network hostname
+      - CLAMD_PORT=3310
+      - VT_API_KEY=${VT_API_KEY:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    env_file:
+      - .env                 # Optional local overrides (not committed)
+    volumes:
+      - ./data:/app/data     # Optional persistent data folder
+    # Start ordering only. We deliberately do NOT wait for ClamAV to be
+    # healthy: the app must still start and report "scanner unavailable"
+    # if ClamAV fails. A scan is never treated as clean when the scan failed.
+    depends_on:
+      - clamav
+    restart: unless-stopped
+    networks:
+      - doctrace-net
+
+  # ClamAV antivirus daemon — internal only, no public ports
+  clamav:
+    image: clamav/clamav:stable
+    container_name: doctrace-clamav
+    # NO ports: section — ClamAV is only reachable on the internal Docker network
+    environment:
+      - CLAMD_STARTUP_TIMEOUT=180
+      - FRESHCLAM_CHECKS=24
+    volumes:
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - doctrace-net
+
+# Named volume for ClamAV signature database (persists across restarts)
+volumes:
+  clamav-db:
+
+# Bridge network shared by the app and ClamAV.
+# NOTE: `internal: true` was removed because it blocks outbound internet
+# access, which freshclam needs to download signature updates. ClamAV still
+# publishes no host ports, so it is only reachable by the app container.
+networks:
+  doctrace-net:
+    driver: bridge
